@@ -22,6 +22,27 @@ Then add the dependency to your `pom.xml`:
 </dependency>
 ```
 
+JDK 23 and later do not run annotation processors found only on the class path, so declare the processor in the compiler plugin:
+
+```xml
+<plugin>
+  <groupId>org.apache.maven.plugins</groupId>
+  <artifactId>maven-compiler-plugin</artifactId>
+  <version>3.13.0</version>
+  <configuration>
+    <annotationProcessorPaths>
+      <path>
+        <groupId>io.github.trysac</groupId>
+        <artifactId>sealed-visitor-processor</artifactId>
+        <version>0.1.0</version>
+      </path>
+    </annotationProcessorPaths>
+  </configuration>
+</plugin>
+```
+
+With plain `javac`, pass `-processorpath` with the library jar, or `-proc:full`.
+
 ## Usage
 
 Annotate a sealed type with `@Visitable`. One type per file:
