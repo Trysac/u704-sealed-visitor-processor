@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added `@Visitable` annotation processor for sealed hierarchies, generating exhaustive visitors, `accept`/`fold` dispatch helpers, and optional default visitors.
 - Initial project structure from the factory utility template.
