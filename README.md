@@ -102,8 +102,8 @@ Run the included tests:
 mvn test
 ```
 
-All acceptance criteria from the specification are covered, including compilation failure tests using the Java Compiler API and byte-for-byte determinism checks.
+The tests cover the processor's generated output, including compilation failure tests using the Java Compiler API and byte-for-byte determinism checks.
 
 ## Conformance
 
-The processor has been tested against the specification's acceptance items. It has not been run against any external conformance suite.
+The processor is covered by the repository's JUnit tests. It has not been run against any external conformance suite.
