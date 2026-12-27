@@ -89,9 +89,7 @@ public class SealedVisitorProcessor extends AbstractProcessor {
         processingEnv.getElementUtils().getPackageOf(rootType).getQualifiedName().toString();
     String visitorName = rootType.getSimpleName() + "Visitor";
     String content =
-        "package "
-            + packageName
-            + ";\n\n"
+        packageDeclaration(packageName)
             + "/**\n"
             + " * Visitor for {@link "
             + rootType.getQualifiedName()
@@ -114,9 +112,7 @@ public class SealedVisitorProcessor extends AbstractProcessor {
     String helperName = rootType.getSimpleName() + "s";
     String visitorName = rootType.getSimpleName() + "Visitor";
     String content =
-        "package "
-            + packageName
-            + ";\n\n"
+        packageDeclaration(packageName)
             + "import java.util.function.Function;\n\n"
             + "/**\n"
             + " * Static dispatch helpers for {@link "
@@ -149,9 +145,7 @@ public class SealedVisitorProcessor extends AbstractProcessor {
     String defaultVisitorName = rootType.getSimpleName() + "DefaultVisitor";
     String visitorName = rootType.getSimpleName() + "Visitor";
     String content =
-        "package "
-            + packageName
-            + ";\n\n"
+        packageDeclaration(packageName)
             + "/**\n"
             + " * Abstract default visitor for {@link "
             + rootType.getQualifiedName()
@@ -268,11 +262,24 @@ public class SealedVisitorProcessor extends AbstractProcessor {
     return method;
   }
 
+  /** Returns the package line with its blank line, or nothing for the unnamed package. */
+  private static String packageDeclaration(String packageName) {
+    return packageName.isEmpty() ? "" : "package " + packageName + ";\n\n";
+  }
+
+  /** Returns the qualified name of a generated type; the unnamed package adds no prefix. */
+  private static String qualifiedName(String packageName, String className) {
+    return packageName.isEmpty() ? className : packageName + "." + className;
+  }
+
   private void writeSourceFile(String packageName, String className, String content)
       throws ProcessingException {
     try {
       Writer writer =
-          processingEnv.getFiler().createSourceFile(packageName + "." + className).openWriter();
+          processingEnv
+              .getFiler()
+              .createSourceFile(qualifiedName(packageName, className))
+              .openWriter();
       writer.write(content);
       writer.close();
     } catch (IOException e) {

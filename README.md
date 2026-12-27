@@ -24,16 +24,33 @@ Then add the dependency to your `pom.xml`:
 
 ## Usage
 
-Annotate a sealed type with `@Visitable`:
+Annotate a sealed type with `@Visitable`. One type per file:
 
 ```java
+// demo/Shape.java
+package demo;
+
 import io.github.trysac.sealed_visitor_processor.Visitable;
 
 @Visitable
 public sealed interface Shape permits Circle, Square {}
+```
+
+```java
+// demo/Circle.java
+package demo;
+
 final class Circle implements Shape {}
+```
+
+```java
+// demo/Square.java
+package demo;
+
 final class Square implements Shape {}
 ```
+
+The default package works too: omit the `package` line and the import stays the same.
 
 The processor generates:
 

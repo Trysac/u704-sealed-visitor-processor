@@ -436,6 +436,32 @@ class VisitorGenerationTest {
                 + diagnosticsToString(result.diagnostics()));
   }
 
+  @Test
+  @DisplayName("a sealed type in the default package generates unqualified sources")
+  void generatesVisitorInDefaultPackage() throws Exception {
+    var shape =
+        CompilationTestUtils.SourceFile.of(
+            "",
+            "Shape.java",
+            IMPORT_VISITABLE
+                + "\n@Visitable\npublic sealed interface Shape permits Circle, Square {}\n");
+    var circle =
+        CompilationTestUtils.SourceFile.of(
+            "", "Circle.java", "final class Circle implements Shape {}\n");
+    var square =
+        CompilationTestUtils.SourceFile.of(
+            "", "Square.java", "final class Square implements Shape {}\n");
+    var result = CompilationTestUtils.compile(List.of(shape, circle, square));
+    assertTrue(result.success(), () -> diagnosticsToString(result.diagnostics()));
+    var classLoader = result.classLoader();
+    Class<?> visitorClass = classLoader.loadClass("ShapeVisitor");
+    assertNotNull(visitorClass.getMethod("visitCircle", classLoader.loadClass("Circle")));
+    assertTrue(
+        result.generatedSourceFiles().stream()
+            .noneMatch(content -> content.startsWith("package ;")),
+        "no generated file may declare an empty package");
+  }
+
   private static String diagnosticsToString(
       List<Diagnostic<? extends javax.tools.JavaFileObject>> diagnostics) {
     StringBuilder sb = new StringBuilder();
