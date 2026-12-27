@@ -1,31 +1,31 @@
 # Architecture
 
-## Purpose
+## Overview
 
-`io.github.trysac:sealed-visitor-processor` is a small, dependency-free Java library: Annotation processor that generates exhaustive visitors and a fold method for sealed Java hierarchies at compile time
+`sealed-visitor-processor` is a compile-time annotation processor that generates exhaustive visitor interfaces and dispatch helpers for sealed hierarchies. It uses only the JDK's `javax.annotation.processing` API.
 
-## Shape
+## Design Decisions
 
-```text
-caller code --> package io.github.trysac.sealed_visitor_processor (src/main/java)
-                    |
-                    +-- final classes with static, pure functions; no I/O, no global mutable state
-                    +-- package-private helpers (optional)
-```
+- **Single `@Visitable` annotation**: Marks the sealed root type. The processor expands nested sealed types to their concrete leaves.
+- **Deterministic generation**: The order of visitor methods and `fold` parameters follows the order of the `permits` clause, recursively depth-first. Method names are derived from simple names, disambiguated with enclosing class names when collisions occur.
+- **Exhaustiveness guaranteed by compiler**: Generated `accept` and `fold` use pattern matching switches on sealed types, so the compiler checks exhaustiveness. Adding a new permitted type will cause compilation errors in client code (including the generated visitor implementations).
+- **No external dependencies**: Standard library only, maximizing compatibility.
+- **Source retention**: The annotation is `SOURCE` retention; it does not appear in compiled bytecode.
 
-- **Public API**: every `public` class and member of the package. Package-private classes may
-  change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`; null arguments throw `NullPointerException`.
-  The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
+## Generated Artifacts
 
-## Quality contract
+For a sealed type `Shape`, the processor generates:
 
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+- `ShapeVisitor<R>` interface with one method per concrete leaf type.
+- `Shapes` utility class with static `accept` and `fold` methods.
+- If `defaultMethod = true`, also `ShapeDefaultVisitor<R>` abstract class.
 
-## Decisions
+## Error Handling
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+- Non-sealed types produce a compile error `@Visitable needs a sealed type`.
+- Non-sealed permitted subtypes produce error `cannot visit non-sealed type '<name>'`.
+- Duplicate method names (after disambiguation attempts) are reported as errors.
+
+## Testing
+
+Tests use the Java Compiler API (`javax.tools`) to compile source snippets with the processor and verify generated code behavior. They cover all acceptance criteria, including compilation failures and determinism.

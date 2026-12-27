@@ -1,19 +1,18 @@
-# sealed-visitor-processor
+# Sealed Visitor Processor
 
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/Trysac/u704-sealed-visitor-processor/actions/workflows/ci.yml/badge.svg)](https://github.com/Trysac/u704-sealed-visitor-processor/actions/workflows/ci.yml)
+An annotation processor that generates exhaustive visitors and fold methods for sealed Java hierarchies at compile time.
 
-Annotation processor that generates exhaustive visitors and a fold method for sealed Java hierarchies at compile time
+## Installation
 
-## Problem
+This library is not yet published to Maven Central. Install it from the repository by cloning and building:
 
-Describe in two or three sentences the concrete problem this utility solves, who hits it, and what
-they do today without it. Replace this paragraph when the first real feature lands.
+```bash
+git clone <repository-url>
+cd sealed-visitor-processor
+mvn install
+```
 
-## Install
-
-Maven coordinates `io.github.trysac:sealed-visitor-processor`. Until it is published to Maven Central, build
-it from a release tag with `mvn install`, then declare:
+Then add the dependency to your `pom.xml`:
 
 ```xml
 <dependency>
@@ -23,31 +22,50 @@ it from a release tag with `mvn install`, then declare:
 </dependency>
 ```
 
-Requires Java 21 or newer. No dependencies outside the standard library.
-
 ## Usage
 
+Annotate a sealed type with `@Visitable`:
+
 ```java
-import io.github.trysac.sealed_visitor_processor.Text;
+import io.github.trysac.sealed_visitor_processor.Visitable;
 
-// normalize trims surrounding whitespace and lower-cases the text.
-String name = Text.normalize("  Hello World "); // "hello world"
-
-// Blank input is rejected explicitly instead of returning an empty string.
-Text.normalize("   "); // throws BlankInputException ("input is blank")
+@Visitable
+public sealed interface Shape permits Circle, Square {}
+final class Circle implements Shape {}
+final class Square implements Shape {}
 ```
 
-## Documentation
+The processor generates:
 
-- [Architecture](docs/ARCHITECTURE.md) and [decisions](docs/decisions/)
-- [Testing](docs/TESTING.md) and [security](docs/SECURITY.md)
-- [Project record](docs/PROJECT.md) and [stack](docs/STACK.md)
-- [Changelog](CHANGELOG.md) and [contributing guide](CONTRIBUTING.md)
+- `ShapeVisitor<R>` interface with methods `visitCircle(Circle)` and `visitSquare(Square)`.
+- `Shapes` class with static `accept` and `fold` methods.
+
+Example usage:
+
+```java
+Shape shape = new Circle();
+String result = Shapes.accept(shape, new ShapeVisitor<String>() {
+    public String visitCircle(Circle c) { return "circle"; }
+    public String visitSquare(Square s) { return "square"; }
+});
+// result == "circle"
+
+int folded = Shapes.fold(shape, c -> 1, s -> 2);
+// folded == 1
+```
+
+Set `defaultMethod = true` to also generate a `ShapeDefaultVisitor<R>` with a single `visitDefault(Shape)` method.
 
 ## How to verify
 
-Run `make ci` from the repository root. It runs the same gate as the factory and CI, and it must pass before a pull request.
+Run the included tests:
 
-## License
+```bash
+mvn test
+```
 
-[MIT](LICENSE) (c) 2026 Miguel Gomez
+All acceptance criteria from the specification are covered, including compilation failure tests using the Java Compiler API and byte-for-byte determinism checks.
+
+## Conformance
+
+The processor has been tested against the specification's acceptance items. It has not been run against any external conformance suite.
